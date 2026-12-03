@@ -144,39 +144,38 @@ public partial class MainWindow : Window
     {
         if (ViewModel is not { } viewModel) return;
 
-        var textBox = DirectoriesTextBox;
-        if (string.IsNullOrWhiteSpace(textBox.Text)) return;
-
-        // Split by comma or newline
-        var paths = textBox.Text
-            .Split(new[] { ',', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)
-            .Select(p => p.Trim())
-            .Where(p => !string.IsNullOrWhiteSpace(p))
-            .ToList();
-
-        if (paths.Count == 0)
+        // A real folder picker instead of pasting paths; several folders can be picked at once
+        var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            viewModel.StatusMessage = "No valid directories entered";
-            return;
+            Title = "Add folders to the library",
+            AllowMultiple = true
+        });
+
+        var added = 0;
+        foreach (var folder in folders)
+        {
+            if (folder.TryGetLocalPath() is { } path)
+            {
+                viewModel.AddMusicDirectory(path);
+                added++;
+            }
         }
 
-        // Add each directory
-        foreach (var path in paths)
-        {
-            viewModel.AddMusicDirectory(path);
-        }
+        if (added == 0) return;
 
-        // Refresh library
         await viewModel.LoadLibraryCommand.ExecuteAsync(null);
-
-        // Clear the text box
-        textBox.Text = string.Empty;
-        viewModel.StatusMessage = $"Added {paths.Count} directory(ies)";
+        viewModel.StatusMessage = $"Added {added} folder(s)";
     }
 
     private async void OpenDownloadWindow_Click(object? sender, RoutedEventArgs e)
     {
-        var downloadWindow = new DownloadWindow();
+        if (ViewModel is not { } viewModel) return;
+
+        // Finished downloads are handed straight to the library: no copying the output path around
+        var downloadWindow = new DownloadWindow(
+            viewModel.SettingsService,
+            result => viewModel.ImportDownloadedFolderAsync(result.OutputDirectory, asOwnSource: result.IsPlaylist));
+
         await downloadWindow.ShowDialog(this);
     }
 

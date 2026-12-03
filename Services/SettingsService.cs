@@ -85,6 +85,13 @@ public class SettingsService
         Save();
     }
 
+    public void UpdateDownloadPreferences(string downloadFolderPath, bool addDownloadsToLibrary)
+    {
+        Settings.DownloadFolderPath = downloadFolderPath;
+        Settings.AddDownloadsToLibrary = addDownloadsToLibrary;
+        Save();
+    }
+
     public void UpdateCustomPlaylists(System.Collections.Generic.List<SavedPlaylist> playlists)
     {
         Settings.CustomPlaylists = playlists;
