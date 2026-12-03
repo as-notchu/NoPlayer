@@ -617,6 +617,45 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         }
     }
 
+    /// <summary>Shared with the download window so both read and write the same settings object.</summary>
+    public SettingsService SettingsService => _settingsService;
+
+    /// <summary>
+    /// Makes freshly downloaded songs show up without the user copying any paths around.
+    /// A playlist folder always becomes its own source (so it appears as a playlist in the sidebar);
+    /// a plain folder is only added when no existing source already contains it. Then the library is rescanned.
+    /// </summary>
+    public async Task ImportDownloadedFolderAsync(string folder, bool asOwnSource)
+    {
+        if (string.IsNullOrWhiteSpace(folder) || !System.IO.Directory.Exists(folder)) return;
+
+        var fullPath = System.IO.Path.GetFullPath(folder);
+        var sources = MusicDirectories.Prepend(MusicFolderPath).Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+
+        var alreadySource = sources.Any(s => PathsEqual(s, fullPath));
+        var insideSource = sources.Any(s => IsInside(fullPath, s));
+
+        if (!alreadySource && (asOwnSource || !insideSource))
+        {
+            AddMusicDirectory(fullPath);
+        }
+
+        await LoadLibraryAsync();
+    }
+
+    private static bool PathsEqual(string a, string b) =>
+        string.Equals(NormalizeDir(a), NormalizeDir(b), PathComparison);
+
+    private static bool IsInside(string path, string root) =>
+        NormalizeDir(path).StartsWith(NormalizeDir(root) + System.IO.Path.DirectorySeparatorChar, PathComparison);
+
+    private static string NormalizeDir(string path) =>
+        System.IO.Path.TrimEndingDirectorySeparator(System.IO.Path.GetFullPath(path));
+
+    // Windows and macOS file systems are case-insensitive by default, Linux is not
+    private static StringComparison PathComparison =>
+        OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+
     public void RemoveMusicDirectory(string path)
     {
         if (MusicDirectories.Remove(path))

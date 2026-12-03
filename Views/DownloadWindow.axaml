@@ -6,7 +6,7 @@
         mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="650"
         x:Class="MusicPlayer.Views.DownloadWindow"
         x:DataType="vm:DownloadWindowViewModel"
-        Title="YouTube Playlist Downloader"
+        Title="YouTube Downloader"
         Width="700" Height="650"
         MinWidth="600" MinHeight="500"
         WindowStartupLocation="CenterOwner">
@@ -108,6 +108,9 @@
             <TextBox Classes="input"
                      Text="{Binding YoutubeUrl}"
                      Watermark="{Binding UrlWatermarkText}"
+                     AcceptsReturn="{Binding !IsPlaylistMode}"
+                     TextWrapping="Wrap"
+                     MaxHeight="90"
                      IsEnabled="{Binding !IsDownloading}"/>
             <TextBlock Text="{Binding UrlHelperText}"
                        Foreground="{StaticResource TextSecondaryBrush}"
@@ -118,7 +121,7 @@
 
         <!-- Output Directory -->
         <StackPanel Grid.Row="3" Margin="0,0,0,16">
-            <TextBlock Text="Output Directory"
+            <TextBlock Text="Download Folder"
                        Foreground="{StaticResource TextBrush}"
                        FontSize="13"
                        FontWeight="SemiBold"
@@ -130,15 +133,23 @@
                          IsReadOnly="True"/>
                 <Button Grid.Column="1"
                         Classes="secondary-btn"
-                        Content="Browse"
+                        Content="Change…"
                         Margin="12,0,0,0"
                         Click="BrowseOutput_Click"
+                        ToolTip.Tip="Pick where songs are saved. NoPlayer remembers it for next time."
                         IsEnabled="{Binding !IsDownloading}"/>
             </Grid>
             <TextBlock Text="{Binding OutputHelperText}"
                        Foreground="{StaticResource TextMutedBrush}"
                        FontSize="11"
+                       TextWrapping="Wrap"
                        Margin="0,6,0,0"/>
+            <CheckBox IsChecked="{Binding AddToLibrary}"
+                      IsEnabled="{Binding !IsDownloading}"
+                      Foreground="{StaticResource TextBrush}"
+                      FontSize="13"
+                      Margin="0,8,0,0"
+                      Content="Add downloaded songs to my library automatically"/>
         </StackPanel>
 
         <!-- Progress Info -->
@@ -180,7 +191,10 @@
                            IsVisible="{Binding CurrentVideoTitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
                 <!-- Progress bar (visual indicator when downloading) -->
-                <ProgressBar IsIndeterminate="{Binding IsDownloading}"
+                <ProgressBar IsIndeterminate="{Binding IsProgressIndeterminate}"
+                             Minimum="0"
+                             Maximum="{Binding TotalVideos}"
+                             Value="{Binding CurrentProgress}"
                              Foreground="{StaticResource AccentBrush}"
                              Background="{StaticResource Bg3Brush}"
                              Height="6"
@@ -235,7 +249,7 @@
             <StackPanel Grid.Column="0"
                         Orientation="Horizontal"
                         VerticalAlignment="Center">
-                <TextBlock Text="WebM (M4A fallback)  ·  10-second delay between songs"
+                <TextBlock Text="{Binding FooterText}"
                            Foreground="{StaticResource TextMutedBrush}"
                            FontSize="11"
                            VerticalAlignment="Center"/>
@@ -243,8 +257,8 @@
 
             <Button Grid.Column="1"
                     Classes="secondary-btn"
-                    Content="Copy Path"
-                    Command="{Binding CopyOutputPathCommand}"
+                    Content="Open Folder"
+                    Click="OpenFolder_Click"
                     IsVisible="{Binding CompletedOutputDirectory, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                     Margin="0,0,12,0"/>
 
@@ -257,7 +271,7 @@
 
             <Button Grid.Column="3"
                     Classes="primary-btn"
-                    Content="Start Download"
+                    Content="Download"
                     Command="{Binding StartDownloadCommand}"
                     IsEnabled="{Binding CanStartDownload}"/>
         </Grid>
